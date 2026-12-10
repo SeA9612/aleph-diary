@@ -108,3 +108,11 @@ test('Vercel 함수: 다시 쓴 주소(path 쿼리)와 원래 주소 둘 다 읽
     if (saved.key) process.env.SUPABASE_SECRET_KEY = saved.key;
   }
 });
+
+test('서버 로그에 남기는 오류 메시지에서 키를 가린다', async () => {
+  const { redact } = await import('../lib/router.mjs');
+  const out = redact('TypeError: Headers.set: "sb_secret_AbC-123\n" is an invalid header value; eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoieCJ9.sig');
+  assert.ok(!out.includes('AbC-123'));
+  assert.ok(!out.includes('eyJhbGciOi'));
+  assert.ok(out.includes('sb_secret_[가림]'));
+});

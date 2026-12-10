@@ -6,8 +6,9 @@ import { handle } from '../lib/router.mjs';
 let client = null;
 
 function getRpc() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
+  // 붙여 넣을 때 딸려 온 앞뒤 공백·줄바꿈은 지운다(남아 있으면 요청 머리글에 넣지 못한다).
+  const url = (process.env.SUPABASE_URL || '').trim();
+  const key = (process.env.SUPABASE_SECRET_KEY || '').replace(/\s+/g, '');
   if (!url || !key) return null;
   if (!client) {
     client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
