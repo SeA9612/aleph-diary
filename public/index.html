@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan-Do-See 다이어리</title>
+  <meta name="description" content="계획·실행·회고를 이어 계획이 어디서 빗나가는지 확인하는 다이어리 (ALEPH 과제 6)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <p class="notice" id="public-notice" role="note">지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요</p>
+  <header class="top">
+    <a class="brand" href="#/">Plan<span>·</span>Do<span>·</span>See 다이어리</a>
+    <nav>
+      <a href="#/">계획 목록</a>
+      <a href="/api/export" download>전체 내보내기</a>
+    </nav>
+  </header>
+  <div id="flash" class="flash" role="status" aria-live="polite" hidden></div>
+  <main id="app" tabindex="-1">
+    <p class="muted">불러오는 중…</p>
+  </main>
+  <noscript><p class="error">이 화면은 JavaScript가 켜져 있어야 동작합니다.</p></noscript>
+</body>
+</html>

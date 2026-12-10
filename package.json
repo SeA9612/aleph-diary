@@ -1,0 +1,19 @@
+{
+  "name": "aleph-diary",
+  "private": true,
+  "type": "module",
+  "description": "Plan-Do-See 다이어리 (ALEPH 과제 6)",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "dev": "node scripts/dev-server.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}
