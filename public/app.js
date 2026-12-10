@@ -255,8 +255,8 @@ async function planView(id, query) {
       h('a', { href: `#/plans/${full.applied_from.from_plan_id}`, text: `(「${full.applied_from.from_plan_title}」 회고)` })) : null,
     planInfo(plan),
     revisionsBlock(plan, full.revisions),
-    metricsBlock(plan, metrics),
     todosBlock(plan, todos, filter),
+    metricsBlock(plan, metrics),
     retrosBlock(plan, full));
 }
 
@@ -299,7 +299,7 @@ function revisionsBlock(plan, revisions) {
 
 function metricsBlock(plan, m) {
   return h('div', { class: 'card', id: 'metrics' },
-    h('h2', { text: '회고 집계' }),
+    h('h2', { text: '회고(See) · 집계' }),
     h('p', { class: 'muted small', text: `이 계획의 삭제하지 않은 할 일 기준 · 지연은 서울 기준 오늘(${m.today})보다 마감일이 앞선 미완료 할 일 · 값을 누르면 근거 기록으로 이동합니다.` }),
     h('div', { class: 'metrics' }, METRICS.map(([key, label, fmt]) =>
       h('a', { class: `metric ${key === 'diff_minutes' ? (m[key] > 0 ? 'over' : m[key] < 0 ? 'under' : '') : ''}`, href: `#/plans/${plan.id}/evidence/${key}` },
@@ -331,21 +331,26 @@ function todosBlock(plan, data, filter) {
       h('a', { class: 'button-link', href: `#/plans/${plan.id}`, text: '초기화' })));
 
   const rows = data.items.map((t) => todoRow(t));
+  // 할 일이 하나도 없으면 검색 칸 대신 입력 칸을 펼쳐 둔다(처음 쓰는 사람이 입력 칸을 못 찾던 문제).
+  const filtered = Object.keys(filter).length > 0;
+  const empty = data.items.length === 0 && !filtered;
+  const addForm = h('details', { class: 'sub add-todo', open: empty },
+    h('summary', { text: '+ 할 일 추가' }),
+    h('form', { class: 'form', onsubmit: onSubmit(async (form) => {
+      await api('POST', `/plans/${plan.id}/todos`, todoPayload(form));
+      flash('할 일을 추가했습니다. 한 다음에는 그 줄의 「실행 기록」을 눌러 적으세요.');
+      render();
+    }) }, todoForm({}, '할 일 추가')));
   return h('div', { class: 'card', id: 'todos' },
-    h('h2', { text: `할 일 (${data.items.length}개 표시)` }),
-    filterForm,
-    h('p', { class: 'sort-label' }, h('strong', { text: '정렬: ' }), data.sort.label),
-    data.items.length === 0 ? h('p', { class: 'muted', text: '조건에 맞는 할 일이 없습니다.' }) :
+    h('h2', { text: `실행(Do) · 할 일 ${empty ? '' : `(${data.items.length}개 표시)`}`.trim() }),
+    h('p', { class: 'muted small', text: '① 할 일을 추가하고 → ② 실제로 한 다음 그 줄의 「실행 기록」에 시작·끝 시각과 막힌 점을 적고 → ③ 끝나면 「완료」를 누릅니다.' }),
+    addForm,
+    empty ? null : filterForm,
+    empty ? null : h('p', { class: 'sort-label' }, h('strong', { text: '정렬: ' }), data.sort.label),
+    empty ? null : data.items.length === 0 ? h('p', { class: 'muted', text: '조건에 맞는 할 일이 없습니다.' }) :
       h('div', { class: 'table-wrap' }, h('table', { class: 'todos' },
         h('thead', {}, h('tr', {}, ['상태', '할 일', '마감일', '우선순위', '태그', '예상', '실제', ''].map((x) => h('th', { text: x })))),
-        h('tbody', {}, rows))),
-    h('details', { class: 'sub' },
-      h('summary', { text: '할 일 추가' }),
-      h('form', { class: 'form', onsubmit: onSubmit(async (form) => {
-        await api('POST', `/plans/${plan.id}/todos`, todoPayload(form));
-        flash('할 일을 추가했습니다.');
-        render();
-      }) }, todoForm({}, '할 일 추가'))));
+        h('tbody', {}, rows))));
 }
 
 function todoForm(v = {}, submitText) {
@@ -392,12 +397,14 @@ function todoRow(t) {
     h('td', {}, t.tags.map((tag) => h('span', { class: 'tag', text: tag }))),
     h('td', { class: 'num', text: minutes(t.estimated_minutes) }),
     h('td', { class: 'num', text: `${minutes(t.actual_minutes)} (${t.log_count}건)` }),
-    h('td', {}, completeButton(t, true)));
+    h('td', { class: 'row-actions' },
+      h('a', { class: 'button-link small', href: `#/todos/${t.id}`, text: '실행 기록' }),
+      completeButton(t, true)));
 }
 
 function retrosBlock(plan, full) {
   return h('div', { class: 'card', id: 'retros' },
-    h('h2', { text: '회고와 다음 계획' }),
+    h('h2', { text: '회고(See) · 다음 계획' }),
     full.next_plans.length ? h('div', { class: 'callout good' },
       h('strong', { text: '이 계획의 회고를 반영한 다음 계획: ' }),
       full.next_plans.map((n, i) => [i ? ', ' : '', h('a', { href: `#/plans/${n.id}`, text: n.title }), ` — 「${n.applied_improvement ?? ''}」`])) : null,

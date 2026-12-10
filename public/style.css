@@ -227,7 +227,7 @@ button.small { padding: .15rem .6rem; font-size: .8rem; box-shadow: 1.5px 1.5px 
 /* 표: 줄 노트 */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .93rem; }
-th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th, td { text-align: left; padding: .55rem .4rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
 thead th { border-bottom: 1.5px solid var(--ink); }
 th { font-family: var(--mono); font-size: .76rem; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
 td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -253,3 +253,13 @@ tr.first td { background: rgba(207, 230, 196, .45); }
 }
 
 button, .badge, table.todos td:nth-child(3) { white-space: nowrap; }
+
+/* 실행(Do): 입력 칸이 먼저 눈에 띄게 */
+details.add-todo { border-top: 0; padding-top: 0; margin: .4rem 0 1rem; }
+details.add-todo > summary {
+  display: inline-block; padding: .35rem .9rem;
+  background: var(--marker); border: 1.5px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
+}
+details.add-todo[open] > summary { margin-bottom: 1rem; }
+td.row-actions > * { display: block; width: 100%; text-align: center; margin: 0 0 .4rem; white-space: nowrap; }
+.button-link.small { padding: .15rem .6rem; font-size: .8rem; box-shadow: 1.5px 1.5px 0 currentColor; }
