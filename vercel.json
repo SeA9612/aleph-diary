@@ -4,6 +4,7 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "cleanUrls": true,
+  "regions": ["icn1"],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index?path=:path*" }
   ],
