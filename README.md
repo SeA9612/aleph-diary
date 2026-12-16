@@ -3,7 +3,12 @@
 계획(Plan) → 실행(Do) → 회고(See)를 한 데이터로 이어서, **내 계획이 어느 쪽으로 반복해서 빗나가는지** 확인하는 다이어리입니다.
 실제 데이터 주제: **AI를 활용한 기획**.
 
-> 지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요.
+| 주소 | 내용 |
+|---|---|
+| https://aleph-diary-auth.vercel.app | 과제 7: 로그인해야 내 기록이 보임 |
+| https://aleph-diary-ten.vercel.app | 과제 6 제출 주소: 로그인 없이 누구나 읽고 고칠 수 있으니 남이 봐도 괜찮은 내용만 |
+
+인증을 어떻게 붙였고 무엇을 아직 못 막았는지는 [인증 구현 설명서](docs/02_인증구현설명서.md)에 있습니다.
 
 ## 구성
 
@@ -11,7 +16,7 @@
 |---|---|---|
 | 화면 | `public/` | 순수 HTML·CSS·JS. 사용자 글은 `textContent`로만 넣음 |
 | 서버 | `api/index.js`, `lib/router.mjs` | Vercel 함수 하나. 주소 → DB 함수 연결, 오류를 상태 코드로 변환 |
-| DB | `sql/01~03` | Supabase Postgres. 모든 규칙은 `api_*` 함수 안에서 한 트랜잭션으로 처리 |
+| DB | `sql/01~04` | Supabase Postgres. 모든 규칙은 `api_*` 함수 안에서 한 트랜잭션으로 처리 |
 | 계약 | `contracts/pds-schema-v2.json` | 표·열·관계·단위·날짜 규칙 |
 | 설계 | `docs/01_설계안.md` | 기준(T06-C01~C83)별 구현 방법 |
 
@@ -23,14 +28,14 @@
 
 ## 확인 방법 (4줄)
 
-1. `npm install` 후 `npm test` → 28개 시험 통과(DB 규칙 15 · 서버 주소 9 · 공개 파일 안전 4).
-2. `npm run dev` → http://localhost:5173 에서 계획 → 할 일 → 실행 기록 → 회고 → 다음 계획 순서로 입력.
+1. `npm install` 후 `npm test` → 43개 시험 통과.
+2. `npm run dev` → http://localhost:5173 에서 가입 → 계획 → 할 일 → 실행 기록 → 회고 → 다음 계획 순서로 입력.
 3. 계획 화면의 집계 카드를 눌러 근거 목록 개수가 값과 같은지, 완료 버튼을 빠르게 두 번 눌러도 완료 수가 1만 늘어나는지 확인.
 4. 상단 **전체 내보내기**로 JSON을 받아 `contracts/pds-schema-v2.json`의 표 6개가 모두 들어 있는지 확인.
 
 ## 배포 (Supabase + Vercel)
 
-1. Supabase에서 새 프로젝트를 만들고 SQL Editor에서 `sql/01_schema.sql` → `02_functions.sql` → `03_grants.sql` 순서로 실행.
+1. Supabase에서 새 프로젝트를 만들고 SQL Editor에서 `sql/01_schema.sql` → `02_functions.sql` → `03_grants.sql` → `04_auth.sql` 순서로 실행.
 2. Vercel에서 이 저장소로 프로젝트를 만들고(빌드 설정 없음) 환경 변수 두 개를 직접 입력:
    - `SUPABASE_URL` — 프로젝트 주소
    - `SUPABASE_SECRET_KEY` — Secret key(`sb_secret_…`). 화면·저장소·채팅에 붙여 넣지 않기.
