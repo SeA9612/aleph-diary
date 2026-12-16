@@ -1,8 +1,9 @@
 // 5일 관찰 계산 시험 (과제 7)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { observe, weekStart } from '../public/observe.js';
+import { OBSERVATION, observe, weekStart } from '../public/observe.js';
 
+const RULE = { ...OBSERVATION, start: '2026-12-16' };
 const todos = [{ id: 'a', title: '기획' }, { id: 'x', title: '지운 일', deleted_at: '2026-12-16T00:00:00Z' }];
 const log = (todo_id, start, minutes) => ({
   todo_id, started_at: start, actual_minutes: minutes,
@@ -19,7 +20,7 @@ test('서울 날짜로 묶고, 빈 날은 건너뛰며, 앞의 5일만 센다', 
     log('a', '2026-12-20T10:00:00+09:00', 12),
     log('a', '2026-12-21T10:00:00+09:00', 250),
     log('a', '2026-12-22T10:00:00+09:00', 77), // 6번째 날
-  ] });
+  ] }, RULE);
   assert.deepEqual(out.days.map((d) => [d.n, d.date, d.minutes]), [
     [1, '2026-12-16', 50], [2, '2026-12-18', 10], [3, '2026-12-19', 11], [4, '2026-12-20', 12], [5, '2026-12-21', 250],
   ]);
@@ -31,7 +32,7 @@ test('서울 날짜로 묶고, 빈 날은 건너뛰며, 앞의 5일만 센다', 
 
 test('똑같은 기록은 한 번만, 삭제한 할 일의 기록은 빼고, 기록이 없으면 0', () => {
   const one = log('a', '2026-12-16T10:00:00+09:00', 40);
-  const out = observe({ todos, work_logs: [one, { ...one }, log('x', '2026-12-16T11:00:00+09:00', 500)] });
+  const out = observe({ todos, work_logs: [one, { ...one }, log('x', '2026-12-16T11:00:00+09:00', 500)] }, RULE);
   assert.equal(out.total, 40);
   assert.equal(out.duplicates, 1);
   assert.deepEqual(observe({}), { days: [], total: 0, average: 0, weeks: [], duplicates: 0 });

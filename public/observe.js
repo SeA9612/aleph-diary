@@ -5,7 +5,7 @@ export const OBSERVATION = {
   question: '나는 하루에 계획한 일을 실제로 몇 분 하는가?',
   metric: '하루 실제 실행 시간',
   unit: '분',
-  start: '2026-12-16',
+  start: '2026-12-10',
   days: 5,
   longLog: 240,
   rules: [
