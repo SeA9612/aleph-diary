@@ -17,10 +17,10 @@ const fresh = !dataDir || !existsSync(dataDir);
 
 const db = new PGlite(dataDir);
 if (fresh) {
-  await db.exec('create role anon; create role authenticated; create role service_role;');
+  await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
 }
 // 함수는 매번 다시 올려 최신 SQL을 반영한다(표는 if not exists).
-for (const f of ['01_schema.sql', '02_functions.sql', '03_grants.sql']) {
+for (const f of ['01_schema.sql', '02_functions.sql', '03_grants.sql', '04_auth.sql']) {
   await db.exec(readFileSync(join(root, 'sql', f), 'utf8'));
 }
 

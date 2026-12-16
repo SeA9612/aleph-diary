@@ -263,3 +263,7 @@ details.add-todo > summary {
 details.add-todo[open] > summary { margin-bottom: 1rem; }
 td.row-actions > * { display: block; width: 100%; text-align: center; margin: 0 0 .4rem; white-space: nowrap; }
 .button-link.small { padding: .15rem .6rem; font-size: .8rem; box-shadow: 1.5px 1.5px 0 currentColor; }
+
+/* 로그인·계정 화면 */
+[hidden] { display: none !important; }
+.auth { max-width: 26rem; margin: 0 auto; }

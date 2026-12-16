@@ -10,12 +10,14 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <p class="notice" id="public-notice" role="note">지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요</p>
+  <p class="notice" id="public-notice" role="note" hidden>지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요</p>
   <header class="top">
     <a class="brand" href="#/">Plan<span>·</span>Do<span>·</span>See 다이어리</a>
-    <nav>
+    <nav id="nav" hidden>
       <a href="#/">계획 목록</a>
       <a href="/api/export" download>전체 내보내기</a>
+      <a href="#/account" id="account-link" hidden>내 계정</a>
+      <button type="button" id="logout" class="small" hidden>로그아웃</button>
     </nav>
   </header>
   <div id="flash" class="flash" role="status" aria-live="polite" hidden></div>

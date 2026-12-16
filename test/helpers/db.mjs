@@ -2,11 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
-const SQL_FILES = ['01_schema.sql', '02_functions.sql', '03_grants.sql'];
+const SQL_FILES = ['01_schema.sql', '02_functions.sql', '03_grants.sql', '04_auth.sql'];
 
 export async function freshDb() {
   const db = new PGlite();
-  await db.exec('create role anon; create role authenticated; create role service_role;');
+  await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
   for (const f of SQL_FILES) {
     await db.exec(readFileSync(new URL(`../../sql/${f}`, import.meta.url), 'utf8'));
   }
@@ -25,5 +25,16 @@ export async function freshDb() {
     }
     throw new Error(`${fn} 이(가) 실패해야 하는데 성공했습니다`);
   }
-  return { db, call, fails };
+  // supabase-js의 rpc와 같은 모양(이름 있는 인자 → { data, error }).
+  async function rpc(fn, args) {
+    const names = Object.keys(args);
+    const sql = `select ${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as r`;
+    try {
+      const res = await db.query(sql, names.map((n) => (args[n] !== null && typeof args[n] === 'object' ? JSON.stringify(args[n]) : args[n])));
+      return { data: res.rows[0].r, error: null };
+    } catch (e) {
+      return { data: null, error: { code: e.code, message: e.message } };
+    }
+  }
+  return { db, call, fails, rpc };
 }

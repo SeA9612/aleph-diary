@@ -1,12 +1,23 @@
 // 서버 주소 연결 시험: 실제 Supabase에 요청하지 않도록 rpc를 가짜로 바꿔 끼운다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle } from '../lib/router.mjs';
+import { handle as route } from '../lib/router.mjs';
 import handler, { pathOf } from '../api/index.js';
+
+// 이 파일은 주소 연결만 본다. 과제 6 공개 주소로 부르면 로그인 없이 지나간다(로그인 시험은 auth.test.mjs).
+const PUBLIC = 'aleph-diary-ten.vercel.app';
+const handle = (req, rpc) => route({ ...req, headers: { host: PUBLIC, ...req.headers } }, rpc);
 
 function fakeRpc(result = { data: { ok: true }, error: null }) {
   const calls = [];
-  const rpc = async (fn, args) => { calls.push({ fn, args }); return typeof result === 'function' ? result(fn, args) : result; };
+  const rpc = async (name, params) => {
+    // 모든 자료 요청은 api_run(주인, 함수, 인자) 한 곳을 지난다.
+    assert.equal(name, 'api_run');
+    assert.equal(params.p_owner, null);
+    const { p_fn: fn, p_args: args } = params;
+    calls.push({ fn, args });
+    return typeof result === 'function' ? result(fn, args) : result;
+  };
   return { rpc, calls };
 }
 const ID = '0705fa4c-1c24-4d0b-ac51-ec6927a4be32';
@@ -100,7 +111,7 @@ test('Vercel 함수: 다시 쓴 주소(path 쿼리)와 원래 주소 둘 다 읽
   delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SECRET_KEY;
   try {
     const res = { headers: {}, code: 0, body: '', setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, send(b) { this.body = b; } };
-    await handler({ method: 'GET', query: { path: 'plans' }, url: '/api/index?path=plans', headers: {} }, res);
+    await handler({ method: 'GET', query: { path: 'plans' }, url: '/api/index?path=plans', headers: { host: PUBLIC } }, res);
     assert.equal(res.code, 500);
     assert.match(JSON.parse(res.body).error, /설정/);
   } finally {

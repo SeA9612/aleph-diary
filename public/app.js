@@ -3,6 +3,12 @@
 
 const app = document.getElementById('app');
 const flashBox = document.getElementById('flash');
+const nav = document.getElementById('nav');
+const logoutButton = document.getElementById('logout');
+const accountLink = document.getElementById('account-link');
+
+// 'public' = 과제 6 공개 주소(로그인 없음), 'auth' = 로그인해야 쓰는 주소. 서버가 알려 준다.
+const session = { mode: null, user: null };
 
 // ───────────── 도우미 ─────────────
 
@@ -32,6 +38,8 @@ async function api(method, path, body, headers = {}) {
   });
   let data = null;
   try { data = await res.json(); } catch { /* 본문 없음 */ }
+  // 로그인이 끝난 상태면(만료·로그아웃) 로그인 화면으로 바꾼다.
+  if (res.status === 401 && !path.startsWith('/auth/') && session.user) { session.user = null; setTimeout(render, 0); }
   if (!res.ok) throw new Error(data?.error || `요청 실패 (${res.status})`);
   return data;
 }
@@ -117,18 +125,35 @@ function parseHash() {
   return { segs: path.split('/').filter(Boolean), query: new URLSearchParams(qs) };
 }
 
+// 화면 위쪽(안내문·메뉴)을 지금 상태에 맞춘다.
+function chrome() {
+  const signedIn = session.mode === 'auth' && Boolean(session.user);
+  document.getElementById('public-notice').hidden = session.mode === 'auth';
+  nav.hidden = session.mode === 'auth' && !signedIn;
+  accountLink.hidden = !signedIn;
+  logoutButton.hidden = !signedIn;
+}
+
+let renderCount = 0;
 async function render() {
+  const turn = ++renderCount; // 늦게 끝난 옛 화면이 새 화면을 덮지 않게 한다
   const { segs, query } = parseHash();
   try {
+    if (!session.mode) Object.assign(session, await api('GET', '/auth/me'));
+    chrome();
     let view;
-    if (segs.length === 0) view = await homeView();
+    // 로그인하지 않았으면 어떤 주소를 열어도 로그인 화면만 보인다.
+    if (session.mode === 'auth' && !session.user) view = loginView();
+    else if (segs[0] === 'account' && session.mode === 'auth') view = accountView();
+    else if (segs.length === 0) view = await homeView();
     else if (segs[0] === 'plans' && segs.length === 2) view = await planView(segs[1], query);
     else if (segs[0] === 'plans' && segs[2] === 'evidence' && segs.length === 4) view = await evidenceView(segs[1], segs[3]);
     else if (segs[0] === 'todos' && segs.length === 2) view = await todoView(segs[1]);
     else if (segs[0] === 'new-plan') view = await newPlanView(query);
     else view = h('section', {}, h('h1', { text: '없는 화면입니다' }), h('a', { href: '#/', text: '계획 목록으로' }));
-    app.replaceChildren(view);
+    if (turn === renderCount) app.replaceChildren(view);
   } catch (e) {
+    if (turn !== renderCount) return;
     app.replaceChildren(h('section', { class: 'card' },
       h('h1', { text: '화면을 불러오지 못했습니다' }),
       h('p', { class: 'error', text: e.message }),
@@ -136,6 +161,95 @@ async function render() {
   }
 }
 window.addEventListener('hashchange', () => { render().then(() => window.scrollTo(0, 0)); });
+
+// ───────────── 로그인·계정 ─────────────
+
+// 로그인 상태가 바뀐 뒤 화면을 다시 그린다.
+async function refreshSession() {
+  Object.assign(session, await api('GET', '/auth/me'));
+  await render();
+}
+
+const loginIdField = () => field('아이디', input('login_id', { required: true, minlength: 3, maxlength: 64, autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }), '영문·숫자·_ . @ - 로 3~64자');
+const passwordField = (name, label, autocomplete, hint) => field(label, input(name, { type: 'password', required: true, maxlength: 72, autocomplete }), hint);
+
+function newPasswordFields(label) {
+  return [
+    passwordField('new_password', label, 'new-password', '8자 이상'),
+    passwordField('new_password_again', `${label} 확인`, 'new-password'),
+  ];
+}
+function readNewPassword(form) {
+  const d = new FormData(form);
+  if (d.get('new_password') !== d.get('new_password_again')) throw new Error('새 비밀번호 두 칸이 서로 다릅니다.');
+  return d.get('new_password');
+}
+
+function loginView() {
+  return h('section', { class: 'auth' },
+    h('h1', { text: '로그인' }),
+    h('p', { class: 'lead', text: '내 기록은 로그인한 뒤에만 보입니다.' }),
+    h('form', { class: 'form card', method: 'post', onsubmit: onSubmit(async (form) => {
+      const d = new FormData(form); // 비밀번호는 앞뒤 공백도 그대로 보낸다
+      await api('POST', '/auth/login', { login_id: d.get('login_id'), password: d.get('password') });
+      await refreshSession();
+    }) },
+      loginIdField(),
+      passwordField('password', '비밀번호', 'current-password'),
+      h('button', { type: 'submit', class: 'primary', text: '로그인' })),
+    h('details', { class: 'card' },
+      h('summary', { text: '처음이면 가입하기' }),
+      h('form', { class: 'form', method: 'post', onsubmit: onSubmit(async (form) => {
+        const password = readNewPassword(form);
+        await api('POST', '/auth/signup', { login_id: new FormData(form).get('login_id'), password });
+        flash('가입했습니다.');
+        await refreshSession();
+      }) },
+        loginIdField(),
+        newPasswordFields('비밀번호'),
+        h('button', { type: 'submit', class: 'primary', text: '가입하기' }))));
+}
+
+function accountView() {
+  return h('section', { class: 'auth' },
+    h('p', {}, h('a', { href: '#/', text: '← 계획 목록' })),
+    h('h1', { text: '내 계정' }),
+    h('p', { class: 'muted', text: `아이디 ${session.user.login_id} · 이 로그인은 ${when(session.user.expires_at)}에 만료됩니다.` }),
+    h('p', {}, h('a', { class: 'button-link', href: '/api/export', download: true, text: '내 자료 전체 내보내기(JSON)' })),
+    h('form', { class: 'form card', method: 'post', onsubmit: onSubmit(async (form) => {
+      const next = readNewPassword(form);
+      await api('POST', '/auth/password', { current_password: new FormData(form).get('current_password'), new_password: next });
+      flash('비밀번호를 바꿨습니다. 모든 기기에서 로그아웃되었으니 새 비밀번호로 로그인하세요.');
+      session.user = null;
+      location.hash = '#/';
+      await refreshSession();
+    }) },
+      h('h2', { text: '비밀번호 바꾸기' }),
+      passwordField('current_password', '지금 비밀번호', 'current-password'),
+      newPasswordFields('새 비밀번호'),
+      h('button', { type: 'submit', class: 'primary', text: '비밀번호 바꾸기' })),
+    h('form', { class: 'form card', method: 'post', onsubmit: onSubmit(async (form) => {
+      if (!confirm('계정과 내 자료를 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?')) return;
+      await api('DELETE', '/auth/account', { current_password: new FormData(form).get('current_password') });
+      flash('계정과 자료를 지웠습니다.');
+      session.user = null;
+      location.hash = '#/';
+      await refreshSession();
+    }) },
+      h('h2', { text: '계정 삭제' }),
+      h('p', { class: 'small', text: '계정을 삭제하면 계획·할 일·실행 기록·회고·수정 이력이 모두 함께 지워지고 되돌릴 수 없습니다. 먼저 내보내기를 해 두세요.' }),
+      passwordField('current_password', '지금 비밀번호', 'current-password'),
+      h('button', { type: 'submit', class: 'danger', text: '계정과 자료 삭제' })));
+}
+
+logoutButton.addEventListener('click', async () => {
+  try {
+    await api('POST', '/auth/logout');
+    session.user = null;
+    location.hash = '#/';
+    await refreshSession();
+  } catch (e) { flash(e.message, 'error'); }
+});
 
 // ───────────── 계획 목록 ─────────────
 
