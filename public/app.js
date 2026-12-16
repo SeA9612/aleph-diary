@@ -1,11 +1,14 @@
 // Plan-Do-See 다이어리 화면.
 // 안전 규칙: 사용자가 쓴 글은 textContent로만 넣는다(HTML 문자열로 그리지 않음). 서버 비밀값은 이 파일에 없다.
 
+import { OBSERVATION, observe } from './observe.js';
+
 const app = document.getElementById('app');
 const flashBox = document.getElementById('flash');
 const nav = document.getElementById('nav');
 const logoutButton = document.getElementById('logout');
 const accountLink = document.getElementById('account-link');
+const observeLink = document.getElementById('observe-link');
 
 // 'public' = 과제 6 공개 주소(로그인 없음), 'auth' = 로그인해야 쓰는 주소. 서버가 알려 준다.
 const session = { mode: null, user: null };
@@ -131,6 +134,7 @@ function chrome() {
   document.getElementById('public-notice').hidden = session.mode === 'auth';
   nav.hidden = session.mode === 'auth' && !signedIn;
   accountLink.hidden = !signedIn;
+  observeLink.hidden = !signedIn;
   logoutButton.hidden = !signedIn;
 }
 
@@ -145,6 +149,7 @@ async function render() {
     // 로그인하지 않았으면 어떤 주소를 열어도 로그인 화면만 보인다.
     if (session.mode === 'auth' && !session.user) view = loginView();
     else if (segs[0] === 'account' && session.mode === 'auth') view = accountView();
+    else if (segs[0] === 'observe' && session.mode === 'auth') view = await observeView();
     else if (segs.length === 0) view = await homeView();
     else if (segs[0] === 'plans' && segs.length === 2) view = await planView(segs[1], query);
     else if (segs[0] === 'plans' && segs[2] === 'evidence' && segs.length === 4) view = await evidenceView(segs[1], segs[3]);
@@ -250,6 +255,40 @@ logoutButton.addEventListener('click', async () => {
     await refreshSession();
   } catch (e) { flash(e.message, 'error'); }
 });
+
+// ───────────── 5일 관찰 ─────────────
+
+async function observeView() {
+  const o = observe(await api('GET', '/export'));
+  const rule = OBSERVATION;
+  const table = (heads, rows) => h('div', { class: 'table-wrap' }, h('table', {},
+    h('thead', {}, h('tr', {}, heads.map((x) => h('th', { text: x })))), h('tbody', {}, rows)));
+
+  return h('section', {},
+    h('p', {}, h('a', { href: '#/', text: '← 계획 목록' })),
+    h('h1', { text: '5일 관찰' }),
+    h('div', { class: 'callout' },
+      h('p', {}, h('strong', { text: '질문: ' }), rule.question),
+      h('p', {}, h('strong', { text: '지표·단위: ' }), `${rule.metric} (${rule.unit}) · ${rule.start}부터 기록이 있는 ${rule.days}일`)),
+    h('div', { class: 'card' },
+      h('h2', { text: `날짜별 값 (${o.days.length}/${rule.days}일)` }),
+      o.days.length === 0 ? h('p', { class: 'muted', text: '아직 관찰 기간의 실행 기록이 없습니다. 할 일에 「실행 기록」을 남기면 여기에 더해집니다.' })
+        : table(['일차', '날짜', '기록 수', '합계'], o.days.map((d) => h('tr', {},
+          h('td', { text: `${d.n}일차` }), h('td', { text: `${d.date} (${d.weekday})` }),
+          h('td', { class: 'num', text: `${d.logs.length}건` }), h('td', { class: 'num', text: `${d.minutes}분` })))),
+      h('p', {}, h('strong', { text: `합계 ${o.total}분 · 하루 평균 ${o.average}분` }), ` (${o.total} ÷ ${o.days.length || 0}일)`),
+      o.weeks.map((w) => h('p', { class: 'small muted', text: `${w.start}(월) 시작 주: ${w.minutes}분` })),
+      o.duplicates ? h('p', { class: 'small', text: `중복이라 한 번만 더한 기록 ${o.duplicates}건` }) : null),
+    o.days.map((d) => h('div', { class: 'card' },
+      h('h2', { text: `${d.n}일차 근거 기록` }),
+      table(['할 일', '시작', '종료', '실제 소요'], d.logs.map((l) => h('tr', {},
+        h('td', {}, h('a', { href: `#/todos/${l.todo_id}`, text: l.todo_title })),
+        h('td', { text: when(l.started_at) }), h('td', { text: when(l.ended_at) }),
+        h('td', { class: 'num' }, `${l.actual_minutes}분`, l.long ? badge('확인', 'warn') : null)))))),
+    h('div', { class: 'card' },
+      h('h2', { text: '계산 규칙' }),
+      h('dl', { class: 'facts' }, rule.rules.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })]))));
+}
 
 // ───────────── 계획 목록 ─────────────
 
